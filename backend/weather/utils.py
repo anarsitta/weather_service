@@ -1,6 +1,5 @@
 from datetime import datetime
 from typing import Optional, Dict, Any, Mapping
-import json
 import requests
 
 from django.conf import settings

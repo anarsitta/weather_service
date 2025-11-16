@@ -1,16 +1,10 @@
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Dict, Any, List
-from urllib.parse import urlencode
-from urllib.request import urlopen, Request
-import json
+from typing import List
 
 from rest_framework.views import APIView
 from rest_framework.request import Request as DRFRequest
 from rest_framework.response import Response as DRFResponse
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiResponse
-from django.http import HttpResponse
-from core.exceptions import BadRequestException, APIException
 from weather.models import WeatherQuery
 from django.db.models import Q
 from weather.schemas import (
