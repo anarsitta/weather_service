@@ -1,0 +1,7 @@
+__pycache__/
+venv/
+.venv/
+.vscode
+node_modules
+backend/db.sqlite3
+backend/project/__pycache__/
