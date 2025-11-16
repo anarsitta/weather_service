@@ -1,24 +1,18 @@
 from datetime import datetime
-from typing import Optional, Dict, Any
-from urllib.parse import urlencode
+from typing import Optional, Dict, Any, Mapping
 import json
 import requests
-import openmeteo_requests
 
+from django.conf import settings
 from django.core.cache import cache
 from django.db.models import QuerySet
 from django.utils.timezone import now as tz_now
 from rest_framework.request import Request as DRFRequest
-from rest_framework import status
 from django.http import HttpResponse
-from typing import Mapping
 
-from core.exceptions import BadRequestException, RateLimitExceededException
+from core.exceptions import BadRequestException, RateLimitExceededException, APIKeyInvalidException
 from weather.schemas import UnitType
 from weather.constants import TEMPERATURE_UNIT_PARAM
-
-# Open-Meteo client (thread-safe)
-openmeteo_client = openmeteo_requests.Client()
 
 
 def get_client_ip(request: DRFRequest) -> str:
@@ -50,51 +44,93 @@ def _get_unit_param(unit: UnitType) -> str:
     return unit_param
 
 
-def geocode_city(city: str) -> tuple[float, float]:
-    r = requests.get(
-        'https://geocoding-api.open-meteo.com/v1/search',
-        params={'name': city, 'count': 1, 'language': 'en'},
+def _get_api_key() -> str:
+    """Получает и валидирует API ключ OpenWeatherMap."""
+    api_key = getattr(settings, 'OPENWEATHERMAP_API_KEY', '').strip()
+    if not api_key:
+        raise APIKeyInvalidException(message='API ключ OpenWeatherMap не настроен')
+    return api_key
+
+
+def _build_weather_request_params(city: str, unit: UnitType, api_key: str) -> Dict[str, str]:
+    """Строит параметры запроса к OpenWeatherMap API."""
+    unit_param = _get_unit_param(unit)
+    return {
+        'q': city,
+        'appid': api_key,
+        'units': unit_param,
+        'lang': 'ru',
+    }
+
+
+def _execute_weather_request(url: str, params: Dict[str, str]) -> requests.Response:
+    """Выполняет HTTP запрос к OpenWeatherMap API."""
+    return requests.get(
+        url,
+        params=params,
         headers={'User-Agent': 'weather-service/1.0'},
         timeout=10,
     )
-    r.raise_for_status()
-    results = (r.json().get('results') or [])
-    if not results:
+
+
+def _handle_weather_response(response: requests.Response) -> Dict[str, Any]:
+    """Обрабатывает ответ от OpenWeatherMap API и проверяет ошибки."""
+    if response.status_code == 404:
         raise BadRequestException(message='Город не найден', error_code='CITY_NOT_FOUND')
-    first = results[0]
-    return float(first['latitude']), float(first['longitude'])
+    
+    if response.status_code == 401:
+        raise APIKeyInvalidException(message='Неверный API ключ OpenWeatherMap')
+    
+    response.raise_for_status()
+    data = response.json()
+    
+    # OpenWeatherMap может вернуть код ошибки в JSON даже при HTTP 200
+    if data.get('cod') and str(data.get('cod')) != '200':
+        error_message = data.get('message', 'Неизвестная ошибка')
+        if '404' in str(data.get('cod')):
+            raise BadRequestException(message='Город не найден', error_code='CITY_NOT_FOUND')
+        raise BadRequestException(
+            message=f'Ошибка API: {error_message}',
+            error_code='WEATHER_API_ERROR'
+        )
+    
+    return data
 
 
-def fetch_current_temperature(latitude: float, longitude: float, unit: UnitType) -> float:
-    unit_param = _get_unit_param(unit)
-    responses = openmeteo_client.weather_api(
-        'https://api.open-meteo.com/v1/forecast',
-        params={
-            'latitude': latitude,
-            'longitude': longitude,
-            'current': ['temperature_2m'],
-            'temperature_unit': unit_param,
-        },
-    )
-    if not responses:
-        raise BadRequestException(message='Не удалось получить погоду', error_code='WEATHER_UNAVAILABLE')
-    current = responses[0].Current()
-    return float(current.Variables(0).Value())
-
-
-def fetch_weather_external(city: str, unit: UnitType) -> Dict[str, Any]:
-    latitude, longitude = geocode_city(city)
-    temperature = fetch_current_temperature(latitude, longitude, unit)
+def _parse_weather_data(data: Dict[str, Any], city: str, unit: UnitType) -> Dict[str, Any]:
+    """Парсит данные о погоде из ответа OpenWeatherMap API."""
+    temperature = float(data['main']['temp'])
+    description = data['weather'][0]['description'] if data.get('weather') else 'Нет описания'
+    latitude = float(data['coord']['lat'])
+    longitude = float(data['coord']['lon'])
+    
     return {
         'temperature': temperature,
-        'description': 'Current temperature',
+        'description': description,
         'raw': {
             'latitude': latitude,
             'longitude': longitude,
             'unit': unit,
-            'current': {'temperature_2m': temperature},
+            'city': data.get('name', city),
+            'country': data.get('sys', {}).get('country', ''),
+            'weather_main': data.get('weather', [{}])[0].get('main', ''),
+            'weather_description': description,
+            'temperature': temperature,
+            'feels_like': data.get('main', {}).get('feels_like'),
+            'humidity': data.get('main', {}).get('humidity'),
+            'pressure': data.get('main', {}).get('pressure'),
         },
     }
+
+
+def fetch_weather_external(city: str, unit: UnitType) -> Dict[str, Any]:
+    """Получает данные о погоде из OpenWeatherMap API."""
+    api_key = _get_api_key()
+    url = getattr(settings, 'OPENWEATHERMAP_API_URL', 'https://api.openweathermap.org/data/2.5/weather')
+    params = _build_weather_request_params(city, unit, api_key)
+    response = _execute_weather_request(url, params)
+    data = _handle_weather_response(response)
+    return _parse_weather_data(data, city, unit)
 
 
 def get_cached_weather(city: str, unit: UnitType) -> Optional[Dict[str, Any]]:

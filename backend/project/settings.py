@@ -137,3 +137,7 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'API для получения погоды и истории запросов',
     'VERSION': '1.0.0',
 }
+
+# OpenWeatherMap API
+OPENWEATHERMAP_API_KEY = '18fdfd95b3cd66a1c0a95e50e8ba2c61'
+OPENWEATHERMAP_API_URL = 'https://api.openweathermap.org/data/2.5/weather'

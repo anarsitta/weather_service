@@ -135,3 +135,14 @@ class PermissionDeniedException(ForbiddenException):
         )
 
 
+class APIKeyInvalidException(UnauthorizedException):
+    """Исключение для неверного API ключа"""
+    
+    def __init__(self, message: str = 'Неверный API ключ', details: dict = None):
+        super().__init__(
+            message=message,
+            error_code='API_KEY_INVALID',
+            details=details
+        )
+
+
