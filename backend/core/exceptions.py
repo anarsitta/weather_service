@@ -90,6 +90,18 @@ class ValidationException(APIException):
         )
 
 
+class RateLimitExceededException(APIException):
+    """Исключение для превышения лимитов (429)"""
+    
+    def __init__(self, message: str = 'Превышен лимит запросов. Повторите попытку позже.', details: dict = None):
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            error_code='RATE_LIMIT_EXCEEDED',
+            details=details
+        )
+
+
 # REST Framework исключения
 class NotAuthenticatedException(UnauthorizedException):
     """Исключение для отсутствия аутентификации"""

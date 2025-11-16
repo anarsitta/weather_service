@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_spectacular',
     'weather',
 ]
 
@@ -127,4 +128,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # DRF: использование нашего обработчика исключений
 REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'core.utils.drf_exception_handler',
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+# drf-spectacular
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Weather Service API',
+    'DESCRIPTION': 'API для получения погоды и истории запросов',
+    'VERSION': '1.0.0',
 }
