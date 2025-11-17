@@ -75,7 +75,7 @@ def _handle_pydantic_validation_error(exception: PydanticValidationError) -> Jso
 
 def drf_exception_handler(exc, context):
     """Exception handler для Django REST Framework"""
-    # Используем наш общий обработчик исключений
+    # Использую свой обработчик исключений
     request = context.get('request')
     return handle_exception(request, exc)
 

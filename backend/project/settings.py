@@ -26,8 +26,6 @@ SECRET_KEY = 'django-insecure-7_3_!uhr18iy7d5@7^@6%3*336hzwcm209=g-u=$-z-_o^k!4u
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
-
 
 # Application definition
 
@@ -82,9 +80,9 @@ WSGI_APPLICATION = 'project.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'weather_service'),
-        'USER': os.environ.get('DB_USER', 'rimriv_admin'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'wFve2bnrymB4VY8LS5s9uk'),
+        'NAME': os.environ.get('DB_NAME', 'weather_service_db'),
+        'USER': os.environ.get('DB_USER', 'weather_service_user'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', 'weather_service_password'),
         'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '5432'),
     }
@@ -157,6 +155,13 @@ CORS_ALLOWED_ORIGINS = [
     'http://127.0.0.1:5173',
     'http://weather-service.com',
     'https://weather-service.com',
+]
+
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'backend',
+    'weather-service.com',
 ]
 
 CORS_ALLOW_CREDENTIALS = True

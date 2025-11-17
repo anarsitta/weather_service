@@ -83,7 +83,6 @@ def _handle_weather_response(response: requests.Response) -> Dict[str, Any]:
     response.raise_for_status()
     data = response.json()
     
-    # OpenWeatherMap может вернуть код ошибки в JSON даже при HTTP 200
     if data.get('cod') and str(data.get('cod')) != '200':
         error_message = data.get('message', 'Неизвестная ошибка')
         if '404' in str(data.get('cod')):
