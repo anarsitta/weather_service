@@ -151,3 +151,37 @@ class WeatherHistoryExportView(APIView):
             qs = qs.filter(client_ip=get_client_ip(request))
 
         return build_history_csv(qs)
+
+
+class WeatherHistoryClearView(APIView):
+    @extend_schema(
+        parameters=[HistoryQuerySchema],
+        responses={
+            200: OpenApiResponse(description='История успешно очищена'),
+        },
+        summary='Очистить историю запросов погоды',
+        tags=['weather'],
+    )
+    def delete(self, request: DRFRequest) -> DRFResponse:
+        query_schema = HistoryQuerySchema(**clean_query_params(request.query_params))
+        qs = WeatherQuery.objects.all()
+
+        criteria = Q()
+        if query_schema.city:
+            criteria &= Q(city__icontains=query_schema.city.strip())
+        if query_schema.date_from:
+            criteria &= Q(requested_at__gte=query_schema.date_from)
+        if query_schema.date_to:
+            criteria &= Q(requested_at__lte=query_schema.date_to)
+
+        if criteria:
+            qs = qs.filter(criteria)
+        else:
+            qs = qs.filter(client_ip=get_client_ip(request))
+
+        deleted_count, _ = qs.delete()
+
+        return DRFResponse(
+            {'deleted': deleted_count},
+            status=status.HTTP_200_OK,
+        )

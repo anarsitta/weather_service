@@ -2,7 +2,23 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 
-const API_BASE_URL = 'http://localhost:8000/api/weather'
+const resolveApiBaseUrl = () => {
+  if (import.meta.env?.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL
+  }
+
+  if (typeof window !== 'undefined') {
+    const { hostname, protocol, port } = window.location
+    if (port === '5173') {
+      const devHost = hostname || 'localhost'
+      return `${protocol}//${devHost}:8000/api/weather`
+    }
+  }
+
+  return '/api/weather'
+}
+
+const API_BASE_URL = resolveApiBaseUrl().replace(/\/+$/, '')
 
 export const useWeatherStore = defineStore('weather', () => {
   // State
@@ -151,6 +167,29 @@ export const useWeatherStore = defineStore('weather', () => {
     }
   }
 
+  async function clearHistory() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/history/clear/`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || 'Не удалось очистить историю')
+      }
+
+      history.value = []
+      historyCount.value = 0
+      ElMessage.success('История очищена')
+    } catch (error) {
+      console.error('Error clearing history:', error)
+      ElMessage.error(error.message || 'Не удалось очистить историю')
+    }
+  }
+
   function setActiveTab(tab) {
     activeTab.value = tab
   }
@@ -190,6 +229,7 @@ export const useWeatherStore = defineStore('weather', () => {
     fetchHistory,
     searchInHistory,
     exportHistoryToCSV,
+    clearHistory,
     setActiveTab,
     setSearchQuery,
     selectHistoryItem,

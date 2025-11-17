@@ -92,6 +92,7 @@
             :count="historyCount"
             @select-item="handleSelectHistoryItem"
             @export-csv="handleExportCSV"
+            @clear-history="handleClearHistory"
             class="history-panel"
             :class="{ 'history-panel-expanded': activeTab === 'history' }"
             key="history-panel"
@@ -119,6 +120,7 @@
             :loading="historyLoading"
             :count="historyCount"
             @select-item="handleSelectHistoryItem"
+            @clear-history="handleClearHistory"
             class="history-panel history-panel-mini"
             :compact="true"
           />
@@ -182,6 +184,10 @@ const handleSelectHistoryItem = (item) => {
 
 const handleExportCSV = () => {
   weatherStore.exportHistoryToCSV()
+}
+
+const handleClearHistory = async () => {
+  await weatherStore.clearHistory()
 }
 
 onMounted(() => {

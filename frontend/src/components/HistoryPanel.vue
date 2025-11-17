@@ -6,16 +6,26 @@
           <h3>История запросов</h3>
           <p v-if="!compact" class="history-count">Всего записей: {{ count }}</p>
         </div>
-        <el-button
-          v-if="!compact"
-          type="primary"
-          :icon="Download"
-          @click="$emit('export-csv')"
-          plain
-          title="Экспорт в CSV"
-        >
-          Экспорт CSV
-        </el-button>
+        <div v-if="!compact" class="header-actions">
+          <el-button
+            type="primary"
+            :icon="Download"
+            @click="$emit('export-csv')"
+            plain
+            title="Экспорт в CSV"
+          >
+            Экспорт CSV
+          </el-button>
+          <el-button
+            type="danger"
+            :icon="Delete"
+            plain
+            title="Очистить историю"
+            @click="$emit('clear-history')"
+          >
+            Очистить
+          </el-button>
+        </div>
       </div>
     </template>
 
@@ -59,7 +69,7 @@
 </template>
 
 <script setup>
-import { Download, Location } from '@element-plus/icons-vue'
+import { Download, Location, Delete } from '@element-plus/icons-vue'
 
 const props = defineProps({
   history: {
@@ -80,7 +90,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['select-item', 'export-csv'])
+const emit = defineEmits(['select-item', 'export-csv', 'clear-history'])
 
 const formatDate = (dateString) => {
   const date = new Date(dateString)
@@ -128,6 +138,11 @@ const handleItemClick = (item) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
 }
 
 .card-header h3 {
